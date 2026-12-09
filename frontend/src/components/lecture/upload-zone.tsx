@@ -119,6 +119,9 @@ export function UploadZone({ onFileSelect, progress, disabled = false, maxSize =
               </span>
               <span>· up to {maxSize} MB</span>
             </div>
+            <p className="text-xs text-[var(--text-muted)] max-w-sm">
+              Lecture on YouTube? Download it first (e.g. as MP4 or M4A), then upload the file here.
+            </p>
           </div>
         </motion.div>
       ) : (

@@ -14,7 +14,7 @@ const workflowSteps = [
   {
     title: 'Upload Audio, Video, or Link',
     description:
-      'Upload MP4, MP3, WAV or paste any YouTube lecture URL. Files are safely ingested and prepped for AI processing.',
+      'Upload MP4, MP3, M4A or WAV recordings. Files are safely ingested and prepped for AI processing.',
   },
   {
     title: 'Whisper AI & LLM Extraction',

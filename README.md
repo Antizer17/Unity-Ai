@@ -1,6 +1,6 @@
 # 🎓 UnityAI: turn any lecture into a study session
 
-Upload a lecture recording (or paste a YouTube link). UnityAI gives you:
+Upload a lecture recording (audio or video). UnityAI gives you:
 
 - 📝 **A timestamped transcript.** Click any line to jump the video there.
 - 📚 **Structured notes** split into topics, each linked to the moment it was taught.
@@ -41,7 +41,7 @@ flowchart LR
     E --> H[▶️ Watch with<br/>synced notes]
 ```
 
-1. **Upload.** The file is saved on the server, or the audio is downloaded from the link with `yt-dlp`. The lecture shows up right away as `PROCESSING`.
+1. **Upload.** The file is saved on the server and the lecture shows up right away as `PROCESSING`. (Link uploads with `yt-dlp` also work, but they're hidden in the UI by default; see the note on YouTube links below.)
 2. **Transcribe.** Groq Whisper returns timestamped segments. Files over 24 MB are split into 10-minute chunks, transcribed one by one, and stitched back together with the correct time offsets.
 3. **Notes.** An LLM groups the transcript into 3–6 topics with start and end times. Long lectures are processed in two halves so they fit the model's context window.
 4. **Index.** Notes and transcript chunks are embedded (`all-MiniLM-L6-v2`) and stored in ChromaDB.
@@ -280,6 +280,7 @@ The free setup is the **backend on Render** (Docker) and the **frontend on Verce
 | `CORS_ORIGINS` | backend | `*` | Comma-separated list of allowed frontend URLs |
 | `MAX_UPLOAD_MB` | backend | `500` | Upload size limit |
 | `NEXT_PUBLIC_API_URL` | frontend | `http://localhost:8000/api` | Backend URL |
+| `NEXT_PUBLIC_ENABLE_LINK_UPLOADS` | frontend | `false` | Show the "Paste a link" (YouTube) option on the upload page |
 
 ---
 
@@ -334,6 +335,7 @@ The tests replace Groq and ChromaDB with fakes, so they run offline in under a s
 | A lecture is stuck on `FAILED` | The error message appears in the Notes tab. Fix the cause, then click **Retry Processing**. |
 | Large files fail to transcribe | Install `ffmpeg` (the Docker image already includes it). |
 | The frontend shows network errors | Check that `NEXT_PUBLIC_API_URL` points at the backend and that `CORS_ORIGINS` allows your frontend URL. |
+| YouTube link fails with *"Sign in to confirm you're not a bot"* | YouTube blocks downloads from cloud servers. That's why link uploads are hidden by default. Download the video and upload the file instead. Links usually do work when you run the backend on your own computer (set `NEXT_PUBLIC_ENABLE_LINK_UPLOADS=true`). |
 | The first chat answer is slow locally | The embedding model (~80 MB) downloads on first use. The Docker image includes it already. |
 
 ---

@@ -100,7 +100,7 @@ export default function DashboardPage() {
           <Upload className="h-6 w-6 text-[var(--color-primary)]" />
           <h2 className="mt-3 font-semibold text-[var(--text-primary)]">Add a lecture</h2>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            Upload a recording or paste a YouTube link. Ready in a few minutes.
+            Upload an audio or video recording. Ready in a few minutes.
           </p>
           <span className="inline-flex items-center gap-1 mt-3 text-sm font-medium text-[var(--color-primary)]">
             Start <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />

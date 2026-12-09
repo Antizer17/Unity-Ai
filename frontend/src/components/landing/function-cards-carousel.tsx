@@ -31,7 +31,7 @@ export const FUNCTION_CARDS: FunctionCardData[] = [
     badge: '01 · Whisper AI',
     title: 'Automatic Audio & Video Transcription',
     description:
-      'Upload any lecture video (MP4, WebM) or audio file (MP3, WAV), or paste a YouTube URL. Whisper AI processes the speech into timestamped, speaker-segmented text ready for study.',
+      'Upload any lecture video (MP4, MOV, WebM) or audio file (MP3, M4A, WAV). Whisper AI turns the speech into timestamped text ready for study.',
     theme: {
       name: 'Sky Blue',
       cardBg: '#d7ebfc',

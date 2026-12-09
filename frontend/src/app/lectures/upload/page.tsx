@@ -19,6 +19,12 @@ function titleFromFilename(name: string) {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
+/**
+ * Link uploads (YouTube etc.) are off by default: YouTube blocks downloads from
+ * cloud servers like Render's. Set NEXT_PUBLIC_ENABLE_LINK_UPLOADS=true to show them.
+ */
+const LINK_UPLOADS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_LINK_UPLOADS === 'true';
+
 function looksLikeUrl(value: string) {
   return /^https?:\/\/\S+\.\S+/.test(value.trim());
 }
@@ -78,7 +84,8 @@ export default function UploadPage() {
         </Link>
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">Add a lecture</h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
-          Upload a recording or paste a link. We&apos;ll turn it into notes, a searchable transcript, a tutor and a quiz.
+          {LINK_UPLOADS_ENABLED ? 'Upload a recording or paste a link.' : 'Upload an audio or video recording.'} We&apos;ll
+          turn it into notes, a searchable transcript, a tutor and a quiz.
         </p>
       </motion.div>
 
@@ -91,7 +98,8 @@ export default function UploadPage() {
       >
         {/* Step 1: source */}
         <div className="space-y-3">
-          <p className="text-sm font-medium text-[var(--text-primary)]">1. Choose your lecture</p>
+          <p className="text-sm font-medium text-[var(--text-primary)]">1. Choose your recording</p>
+          {LINK_UPLOADS_ENABLED && (
           <div role="tablist" className="flex bg-[var(--bg-secondary)] rounded-xl p-1 border border-[var(--border-color)]">
             {[
               { key: 'file' as const, label: 'Upload a file', icon: Upload },
@@ -119,6 +127,7 @@ export default function UploadPage() {
               </button>
             ))}
           </div>
+          )}
 
           {mode === 'file' ? (
             <UploadZone onFileSelect={handleFileSelect} progress={progress} disabled={submitting} id="upload-zone" />

@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Paperclip, Copy, RotateCw, ThumbsUp, ThumbsDown, Sparkles, User, Video, Mic, FileText, Globe } from 'lucide-react';
+import { Send, Paperclip, Copy, RotateCw, ThumbsUp, ThumbsDown, Sparkles, User, Video, Mic } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { cn } from '@/lib/utils';
 import type { ChatMessage } from '@/types';
@@ -223,19 +223,6 @@ export function ChatPanel({
                         <Mic className="h-4 w-4" />
                       </div>
                       <span className="text-sm font-medium text-[var(--text-primary)]">Audio Recording</span>
-                    </Link>
-                    <Link href="/lectures/upload" className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--color-surface)] text-left group transition-colors">
-                      <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20 transition-colors">
-                        <FileText className="h-4 w-4" />
-                      </div>
-                      <span className="text-sm font-medium text-[var(--text-primary)]">Document / PDF</span>
-                    </Link>
-                    <div className="h-px w-full bg-[var(--border-color)] my-1" />
-                    <Link href="/lectures/upload" className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--color-surface)] text-left group transition-colors">
-                      <div className="p-1.5 rounded-lg bg-slate-500/10 text-slate-400 group-hover:bg-slate-500/20 transition-colors">
-                        <Globe className="h-4 w-4" />
-                      </div>
-                      <span className="text-sm font-medium text-[var(--text-primary)]">Web Link</span>
                     </Link>
                   </motion.div>
                 )}
