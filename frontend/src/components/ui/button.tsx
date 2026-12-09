@@ -48,7 +48,7 @@ const baseStyles =
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--gradient-primary)] text-slate-950 font-semibold shadow-lg shadow-[var(--glow-primary)] hover:opacity-95 hover:brightness-105 focus:ring-[var(--color-primary)] active:scale-[0.97]',
+    '[background-image:var(--gradient-primary)] text-slate-950 font-semibold shadow-lg shadow-[var(--glow-primary)] hover:opacity-95 hover:brightness-105 focus:ring-[var(--color-primary)] active:scale-[0.97]',
   secondary:
     'bg-[var(--color-surface)] text-[var(--text-primary)] border border-[var(--border-color)] hover:border-[var(--border-color-hover)] hover:bg-[var(--bg-secondary)] focus:ring-[var(--border-color)] active:scale-[0.97]',
   outline:
@@ -58,7 +58,7 @@ const variantStyles: Record<ButtonVariant, string> = {
   danger:
     'bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 hover:border-red-500/30 focus:ring-red-500 active:scale-[0.97]',
   accent:
-    'bg-[var(--gradient-accent)] text-slate-950 font-semibold shadow-lg shadow-[var(--glow-accent)] hover:opacity-95 hover:brightness-105 focus:ring-[var(--color-accent)] active:scale-[0.97]',
+    '[background-image:var(--gradient-accent)] text-slate-950 font-semibold shadow-lg shadow-[var(--glow-accent)] hover:opacity-95 hover:brightness-105 focus:ring-[var(--color-accent)] active:scale-[0.97]',
 };
 
 const sizeStyles: Record<ButtonSize, string> = {

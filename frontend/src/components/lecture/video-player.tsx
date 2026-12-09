@@ -257,7 +257,8 @@ const VideoPlayer = forwardRef<VideoPlayerHandle, VideoPlayerProps>(
             ) : null}
           </div>
         ) : (
-          <div className="w-full aspect-video bg-gradient-to-br from-slate-900 to-black flex items-center justify-center relative p-8">
+          <div className="w-full bg-gradient-to-br from-slate-900 to-black flex flex-col items-center justify-center gap-3 relative px-6 py-8">
+            <p className="text-xs uppercase tracking-wider text-slate-400">Audio lecture</p>
             {isMounted && cleanSrc && isExternalWeb ? (
               <Player
                 ref={playerRef}

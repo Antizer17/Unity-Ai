@@ -156,6 +156,51 @@ export const lecturesApi = {
     });
   },
 
+  /**
+   * Upload with real progress reporting (fetch can't report upload progress).
+   * onProgress receives 0–100 as bytes are sent to the server.
+   */
+  createWithProgress(
+    formData: FormData,
+    onProgress: (percent: number) => void
+  ): Promise<ApiResponse<Lecture>> {
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${BASE_URL}/lectures`);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+      xhr.onload = () => {
+        let body: any = {};
+        try {
+          body = JSON.parse(xhr.responseText);
+        } catch {
+          /* non-JSON error page */
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(body);
+        } else {
+          const detail = body?.detail;
+          resolve({
+            success: false,
+            error:
+              typeof detail === 'string'
+                ? detail
+                : Array.isArray(detail)
+                ? detail.map((d: any) => d.msg).join(', ')
+                : `Upload failed (HTTP ${xhr.status})`,
+          });
+        }
+      };
+      xhr.onerror = () =>
+        resolve({
+          success: false,
+          error: 'Could not reach the server. It may be waking up. Wait a few seconds and try again.',
+        });
+      xhr.send(formData);
+    });
+  },
+
   async retry(id: string): Promise<ApiResponse<Lecture>> {
     return apiFetch<Lecture>(`/lectures/${id}/retry`, {
       method: 'POST',

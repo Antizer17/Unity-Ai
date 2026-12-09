@@ -1,175 +1,155 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import {
-  MessageSquare,
-  Sparkles,
-  BookOpen,
-  BrainCircuit,
-  Lightbulb,
-  ArrowRight
-} from 'lucide-react';
+import { ArrowRight, BookOpen, PlayCircle, Upload } from 'lucide-react';
+import { LectureCard } from '@/components/lecture/lecture-card';
+import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { mockUser } from '@/lib/mock-data';
+import type { Lecture } from '@/types';
 
-const quickPrompts = [
-  {
-    title: 'Summarize my last lecture',
-    icon: BookOpen,
-    color: 'text-indigo-500',
-    bg: 'bg-indigo-500/10'
-  },
-  {
-    title: 'Quiz me on Advanced Calculus',
-    icon: BrainCircuit,
-    color: 'text-cyan-500',
-    bg: 'bg-cyan-500/10'
-  },
-  {
-    title: 'Explain Thermodynamics simply',
-    icon: Lightbulb,
-    color: 'text-amber-500',
-    bg: 'bg-amber-500/10'
-  },
-  {
-    title: 'Review my generated notes',
-    icon: MessageSquare,
-    color: 'text-emerald-500',
-    bg: 'bg-emerald-500/10'
-  }
+const examples = [
+  'Explain backpropagation simply',
+  'Difference between a stack and a queue?',
+  'Give me 3 practice questions on recursion',
 ];
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [input, setInput] = useState('');
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [question, setQuestion] = useState('');
+  const [lectures, setLectures] = useState<Lecture[] | null>(null);
 
-  const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInput(e.target.value);
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
-    }
+  useEffect(() => {
+    api.lectures.getAll().then((res) => setLectures(res.success ? res.items : []));
+  }, []);
+
+  const ask = (q: string) => {
+    const text = q.trim();
+    if (text) router.push(`/chat?q=${encodeURIComponent(text)}`);
   };
 
+  const demo = lectures?.find((l) => l.id === 'lec-001' && l.status === 'READY');
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-4rem)] p-6 w-full max-w-4xl mx-auto">
-      {/* Welcome Greeting */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center mb-12"
-      >
-        <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--border-color)] mb-6 shadow-sm">
-          <Sparkles className="h-10 w-10 text-[var(--color-primary)]" />
-        </div>
-        <h1 className="text-4xl md:text-5xl font-bold text-[var(--text-primary)] tracking-tight mb-4">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+      {/* Greeting + ask box */}
+      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center">
+        <h1 className="text-3xl md:text-4xl font-bold text-[var(--text-primary)] tracking-tight">
           What do you want to study today?
         </h1>
-          <p className="text-lg text-[var(--text-secondary)]">
-            I&apos;m ready to help you learn.
-          </p>
-        </motion.div>
-  
-        {/* Main Input Area */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="w-full max-w-3xl mb-12"
+        <p className="text-[var(--text-secondary)] mt-2">
+          Add a lecture to get notes, a tutor and a quiz, or just ask a question.
+        </p>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(question);
+          }}
+          className="mt-6 max-w-2xl mx-auto flex items-center gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] px-3 py-2 shadow-sm focus-within:ring-2 focus-within:ring-[var(--color-primary)]/40"
         >
-          <div className="relative rounded-3xl border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-lg focus-within:ring-2 focus-within:ring-[var(--color-primary)]/40 transition-all overflow-visible group">
-            <div className="flex items-end px-4 py-4 min-h-[64px]">
-              
-              {/* Paperclip Button & Dropdown */}
-              <div className="relative group/upload mr-2">
-                <button 
-                  className="p-2.5 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--color-surface)] transition-colors shrink-0 mb-0.5"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-paperclip"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                </button>
-                
-                {/* Upload Menu (visible on hover) */}
-                <div className="absolute bottom-full left-0 mb-2 w-56 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] shadow-xl p-2 z-50 flex flex-col gap-1 opacity-0 invisible group-hover/upload:opacity-100 group-hover/upload:visible transition-all pointer-events-none group-hover/upload:pointer-events-auto">
-                  <Link href="/lectures/upload" className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--color-surface)] text-left transition-colors">
-                    <div className="p-1.5 rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
-                    </div>
-                    <span className="text-sm font-medium text-[var(--text-primary)]">Video Lecture</span>
-                  </Link>
-                  <Link href="/lectures/upload" className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--color-surface)] text-left transition-colors">
-                    <div className="p-1.5 rounded-lg bg-[var(--color-secondary)]/10 text-[var(--color-secondary)]">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-                    </div>
-                    <span className="text-sm font-medium text-[var(--text-primary)]">Audio Recording</span>
-                  </Link>
-                  <Link href="/lectures/upload" className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--color-surface)] text-left transition-colors">
-                    <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
-                    </div>
-                    <span className="text-sm font-medium text-[var(--text-primary)]">Document / PDF</span>
-                  </Link>
-                  <div className="h-px w-full bg-[var(--border-color)] my-1" />
-                  <Link href="/lectures/upload" className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--color-surface)] text-left transition-colors">
-                    <div className="p-1.5 rounded-lg bg-[var(--color-accent)]/10 text-[var(--color-accent)]">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
-                    </div>
-                    <span className="text-sm font-medium text-[var(--text-primary)]">Web Link</span>
-                  </Link>
-                </div>
-              </div>
-
-              <textarea
-                ref={textareaRef}
-                value={input}
-                onChange={handleInput}
-                placeholder="Ask me anything about your lectures..."
-                className="flex-1 max-h-[200px] bg-transparent text-[var(--text-primary)] placeholder-[var(--text-muted)] px-2 py-1 text-lg resize-none focus:outline-none custom-scrollbar"
-                rows={1}
-              />
-              <button
-                disabled={!input.trim()}
-                onClick={() => router.push('/chat')}
-                className={cn(
-                  'p-2.5 rounded-full shrink-0 transition-all duration-200 ml-2 mb-0.5 cursor-pointer',
-                  input.trim()
-                    ? 'bg-[var(--color-primary)] text-slate-950 hover:brightness-110 shadow-md shadow-[var(--glow-primary)]'
-                    : 'bg-[var(--color-surface)] text-[var(--text-muted)] cursor-not-allowed'
-                )}
-              >
-                <ArrowRight className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-        </motion.div>
-
-      {/* Quick Suggestions */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-2 gap-4"
-      >
-        {quickPrompts.map((prompt, i) => (
+          <input
+            id="dashboard-ask"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Ask the AI tutor anything…"
+            aria-label="Ask the AI tutor"
+            className="flex-1 bg-transparent px-2 py-2 text-base text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none"
+          />
           <button
-            key={i}
-            onClick={() => router.push('/chat')}
-            className="flex items-center gap-4 p-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] hover:bg-[var(--color-surface)] transition-colors text-left group"
+            type="submit"
+            disabled={!question.trim()}
+            aria-label="Ask"
+            className={cn(
+              'p-2.5 rounded-xl transition-all',
+              question.trim()
+                ? '[background-image:var(--gradient-primary)] text-slate-950 cursor-pointer hover:brightness-105'
+                : 'bg-[var(--color-surface)] text-[var(--text-muted)] cursor-not-allowed'
+            )}
           >
-            <div className={cn('p-2.5 rounded-xl shrink-0', prompt.bg, prompt.color)}>
-              <prompt.icon className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-[var(--text-primary)] group-hover:text-indigo-500 transition-colors">
-                {prompt.title}
-              </p>
-            </div>
+            <ArrowRight className="h-5 w-5" />
           </button>
-        ))}
-      </motion.div>
+        </form>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          {examples.map((ex) => (
+            <button
+              key={ex}
+              onClick={() => ask(ex)}
+              className="text-xs px-3 py-1.5 rounded-full border border-[var(--border-color)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--color-primary)]/50 transition-colors cursor-pointer"
+            >
+              {ex}
+            </button>
+          ))}
+        </div>
+      </motion.section>
+
+      {/* Main actions */}
+      <motion.section
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.05 }}
+        className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+      >
+        <Link
+          href="/lectures/upload"
+          id="dashboard-add-lecture"
+          className="group rounded-2xl p-5 border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/15 transition-colors"
+        >
+          <Upload className="h-6 w-6 text-[var(--color-primary)]" />
+          <h2 className="mt-3 font-semibold text-[var(--text-primary)]">Add a lecture</h2>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            Upload a recording or paste a YouTube link. Ready in a few minutes.
+          </p>
+          <span className="inline-flex items-center gap-1 mt-3 text-sm font-medium text-[var(--color-primary)]">
+            Start <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+          </span>
+        </Link>
+
+        <Link
+          href={demo ? `/lectures/${demo.id}` : '/lectures'}
+          id="dashboard-try-demo"
+          className="group rounded-2xl p-5 border border-[var(--border-color)] bg-[var(--bg-secondary)] hover:border-[var(--border-color-hover)] transition-colors"
+        >
+          <PlayCircle className="h-6 w-6 text-[var(--color-accent)]" />
+          <h2 className="mt-3 font-semibold text-[var(--text-primary)]">Try the demo lecture</h2>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            See notes, tutor chat and a quiz on an already-processed neural networks lecture.
+          </p>
+          <span className="inline-flex items-center gap-1 mt-3 text-sm font-medium text-[var(--color-accent)]">
+            Open demo <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+          </span>
+        </Link>
+      </motion.section>
+
+      {/* Recent lectures */}
+      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Recent lectures</h2>
+          <Link href="/lectures" className="text-sm text-[var(--color-primary)] hover:underline underline-offset-2">
+            View all
+          </Link>
+        </div>
+        {lectures === null ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-56 rounded-2xl bg-[var(--bg-secondary)] animate-pulse" />
+            ))}
+          </div>
+        ) : lectures.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[var(--border-color)] p-8 text-center">
+            <BookOpen className="h-8 w-8 text-[var(--text-muted)] mx-auto mb-2" />
+            <p className="text-sm text-[var(--text-secondary)]">No lectures yet. Add your first one above.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {lectures.slice(0, 3).map((lec, i) => (
+              <LectureCard key={lec.id} lecture={lec} index={i} />
+            ))}
+          </div>
+        )}
+      </motion.section>
     </div>
   );
 }

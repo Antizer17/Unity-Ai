@@ -15,7 +15,7 @@ export interface LectureCardProps {
 
 const statusConfig: Record<LectureStatus, { label: string; variant: 'success' | 'warning' | 'error' | 'info' | 'processing' }> = {
   UPLOADING: { label: 'Uploading', variant: 'info' },
-  PROCESSING: { label: 'Processing', variant: 'processing' },
+  PROCESSING: { label: 'Processing…', variant: 'processing' },
   TRANSCRIBING: { label: 'Transcribing', variant: 'processing' },
   GENERATING_NOTES: { label: 'Generating Notes', variant: 'processing' },
   READY: { label: 'Ready', variant: 'success' },
@@ -47,7 +47,7 @@ export function LectureCard({ lecture, index = 0 }: LectureCardProps) {
         id={`lecture-card-${lecture.id}`}
         className="block"
       >
-        <div className="rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md overflow-hidden transition-all duration-300 hover:border-indigo-500/30 hover:shadow-lg hover:shadow-indigo-500/5">
+        <div className="rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-color)] overflow-hidden transition-all duration-300 hover:border-[var(--color-primary)]/40 hover:shadow-lg hover:shadow-indigo-500/5">
           {/* Thumbnail Gradient */}
           <div
             className={cn(
@@ -64,20 +64,24 @@ export function LectureCard({ lecture, index = 0 }: LectureCardProps) {
             <div className="absolute bottom-3 right-3">
               <span className="flex items-center gap-1 text-xs text-white/80 bg-black/30 backdrop-blur-sm rounded-full px-2 py-1">
                 <Clock className="h-3 w-3" />
-                {formatDuration(lecture.duration)}
+                {lecture.status === 'READY' ? formatDuration(lecture.duration) : '--:--'}
               </span>
             </div>
           </div>
 
           {/* Content */}
           <div className="p-4 space-y-2">
-            <h3 className="text-sm font-semibold text-white group-hover:text-indigo-300 transition-colors line-clamp-1">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--color-primary)] transition-colors line-clamp-1">
               {lecture.title}
             </h3>
-            <p className="text-xs text-slate-400 line-clamp-2">
-              {truncate(lecture.description, 120)}
+            <p className="text-xs text-[var(--text-secondary)] line-clamp-2 min-h-[2rem]">
+              {lecture.status === 'FAILED'
+                ? 'Processing failed. Open it to see why and retry.'
+                : lecture.status === 'PROCESSING'
+                ? 'Creating transcript and notes…'
+                : truncate(lecture.description, 120) || 'No description'}
             </p>
-            <div className="flex items-center gap-1 text-xs text-slate-500 pt-1">
+            <div className="flex items-center gap-1 text-xs text-[var(--text-muted)] pt-1">
               <Calendar className="h-3 w-3" />
               {formatDate(lecture.createdAt)}
             </div>

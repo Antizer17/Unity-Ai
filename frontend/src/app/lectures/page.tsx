@@ -10,12 +10,13 @@ import { Spinner } from '@/components/ui/spinner';
 import { api } from '@/lib/api';
 import type { Lecture, LectureStatus } from '@/types';
 
-type FilterTab = 'all' | 'PROCESSING' | 'READY';
+type FilterTab = 'all' | 'PROCESSING' | 'READY' | 'FAILED';
 
 const tabs: { key: FilterTab; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'PROCESSING', label: 'Processing' },
   { key: 'READY', label: 'Ready' },
+  { key: 'FAILED', label: 'Failed' },
 ];
 
 export default function LecturesPage() {
@@ -28,7 +29,6 @@ export default function LecturesPage() {
   useEffect(() => {
     async function fetchLectures() {
       try {
-        setLoading(true);
         const res = await api.lectures.getAll();
         if (res.success && res.data) {
           setLectures(res.data);
@@ -42,7 +42,14 @@ export default function LecturesPage() {
       }
     }
     fetchLectures();
+    // Keep statuses fresh while something is processing.
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') fetchLectures();
+    }, 5000);
+    return () => clearInterval(t);
   }, []);
+
+  const processingCount = lectures.filter((l) => l.status === 'PROCESSING').length;
 
   const filtered = lectures.filter((lec) => {
     const matchesSearch =
@@ -59,7 +66,8 @@ export default function LecturesPage() {
     const matchesTab =
       activeTab === 'all' ||
       (activeTab === 'PROCESSING' && processingStatuses.includes(lec.status)) ||
-      (activeTab === 'READY' && lec.status === 'READY');
+      (activeTab === 'READY' && lec.status === 'READY') ||
+      (activeTab === 'FAILED' && lec.status === 'FAILED');
 
     return matchesSearch && matchesTab;
   });
@@ -73,14 +81,16 @@ export default function LecturesPage() {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div>
-          <h1 className="text-2xl font-bold text-white">My Lectures</h1>
-          <p className="text-sm text-slate-400 mt-1">
-            {loading ? 'Loading library…' : `${lectures.length} lectures in your library`}
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">My Lectures</h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            {loading
+              ? 'Loading…'
+              : `${lectures.length} lecture${lectures.length === 1 ? '' : 's'}${processingCount ? ` · ${processingCount} processing` : ''}`}
           </p>
         </div>
         <Link href="/lectures/upload">
           <Button id="lectures-upload-btn" icon={<Upload className="h-4 w-4" />}>
-            Upload New
+            Add a lecture
           </Button>
         </Link>
       </motion.div>
@@ -88,18 +98,18 @@ export default function LecturesPage() {
       {/* Search + Filter */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
           <input
             id="lectures-search"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search lectures…"
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/40 transition-all"
           />
         </div>
 
-        <div className="flex rounded-xl bg-white/5 border border-white/10 p-1">
+        <div className="flex rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] p-1">
           {tabs.map((tab) => (
             <button
               key={tab.key}
@@ -107,8 +117,8 @@ export default function LecturesPage() {
               onClick={() => setActiveTab(tab.key)}
               className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
                 activeTab === tab.key
-                  ? 'bg-indigo-500/20 text-indigo-400'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {tab.label}
@@ -121,13 +131,13 @@ export default function LecturesPage() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3">
           <Spinner className="h-8 w-8 text-indigo-500" />
-          <p className="text-sm text-slate-400">Loading your lectures…</p>
+          <p className="text-sm text-[var(--text-secondary)]">Loading your lectures…</p>
         </div>
       ) : error ? (
         <div className="rounded-2xl border border-red-500/10 bg-red-500/5 p-8 text-center max-w-md mx-auto">
           <AlertCircle className="h-10 w-10 text-red-400 mx-auto mb-3" />
-          <h3 className="text-lg font-medium text-white mb-1">Could not load lectures</h3>
-          <p className="text-sm text-slate-400 mb-6">{error}</p>
+          <h3 className="text-lg font-medium text-[var(--text-primary)] mb-1">Could not load lectures</h3>
+          <p className="text-sm text-[var(--text-secondary)] mb-6">{error}</p>
           <Button onClick={() => window.location.reload()}>Retry</Button>
         </div>
       ) : filtered.length > 0 ? (
@@ -143,18 +153,20 @@ export default function LecturesPage() {
           className="text-center py-20"
         >
           <div className="p-4 rounded-2xl bg-white/5 inline-block mb-4">
-            <BookOpen className="h-10 w-10 text-slate-500" />
+            <BookOpen className="h-10 w-10 text-[var(--text-muted)]" />
           </div>
-          <h3 className="text-lg font-medium text-white mb-2">No lectures found</h3>
-          <p className="text-sm text-slate-400 mb-6">
+          <h3 className="text-lg font-medium text-[var(--text-primary)] mb-2">No lectures found</h3>
+          <p className="text-sm text-[var(--text-secondary)] mb-6">
             {search
               ? 'Try a different search term'
-              : 'Upload your first lecture to get started'}
+              : activeTab !== 'all'
+              ? 'Nothing in this filter right now'
+              : 'Add your first lecture to get started'}
           </p>
-          {!search && (
+          {!search && activeTab === 'all' && (
             <Link href="/lectures/upload">
               <Button id="lectures-empty-upload-btn" icon={<Upload className="h-4 w-4" />}>
-                Upload Lecture
+                Add a lecture
               </Button>
             </Link>
           )}

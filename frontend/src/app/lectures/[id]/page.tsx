@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, use } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -11,7 +12,10 @@ import {
   AlertCircle,
   Clock,
   Sparkles,
-  ListChecks
+  ListChecks,
+  Trash2,
+  CheckCircle2,
+  Loader2
 } from 'lucide-react';
 import { VideoPlayer, type VideoPlayerHandle } from '@/components/lecture/video-player';
 import { NotesPanel } from '@/components/lecture/notes-panel';
@@ -34,6 +38,67 @@ const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: 'transcript', label: 'Transcript', icon: FileText },
 ];
 
+const statusLabel: Record<string, string> = {
+  READY: 'Ready',
+  PROCESSING: 'Processing…',
+  FAILED: 'Failed',
+};
+
+/** Turn raw backend errors into something a student can act on. */
+function friendlyError(raw?: string): { title: string; hint: string } {
+  const e = (raw || '').toLowerCase();
+  if (e.includes('api_key') || e.includes('not configured'))
+    return { title: "The AI service isn't set up on the server", hint: "The site owner needs to add a Groq API key. Retrying won't help until then." };
+  if (e.includes('sign in to confirm') || e.includes('bot') || e.includes('yt-dlp') || e.includes('youtube'))
+    return { title: 'YouTube blocked the download', hint: 'Download the video yourself and add it with "Upload a file" instead.' };
+  if (e.includes('rate limit') || e.includes('429') || e.includes('quota'))
+    return { title: 'The AI service is busy', hint: 'The free usage limit was reached. Wait a few minutes, then press Retry.' };
+  if (e.includes('no longer on the server') || e.includes('not found'))
+    return { title: 'The original file is gone', hint: 'Delete this lecture and upload the file again.' };
+  return { title: 'Something went wrong while processing', hint: 'Press Retry. If it keeps failing, try a shorter or different file.' };
+}
+
+function ProcessingState({ createdAt }: { createdAt?: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const started = createdAt ? new Date(createdAt).getTime() : now;
+  const elapsed = Math.max(0, Math.floor((now - started) / 1000));
+  // The backend reports one PROCESSING status; show the likely step from elapsed time.
+  const steps = ['Getting the audio', 'Transcribing speech', 'Writing study notes', 'Preparing the tutor'];
+  const active = elapsed < 15 ? 0 : elapsed < 45 ? 1 : elapsed < 90 ? 2 : 3;
+  return (
+    <div className="flex flex-col items-center justify-center h-full p-6 text-center gap-4">
+      <Sparkles className="h-8 w-8 text-[var(--color-primary)] animate-pulse" />
+      <div>
+        <h4 className="text-sm font-semibold text-[var(--text-primary)]">Working on your lecture</h4>
+        <p className="text-xs text-[var(--text-muted)] mt-1">
+          {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')} elapsed · usually 1–3 min
+        </p>
+      </div>
+      <ul className="text-left space-y-2">
+        {steps.map((step, i) => (
+          <li key={step} className="flex items-center gap-2 text-xs">
+            {i < active ? (
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            ) : i === active ? (
+              <Loader2 className="h-4 w-4 text-[var(--color-primary)] animate-spin" />
+            ) : (
+              <span className="h-4 w-4 rounded-full border border-[var(--border-color)]" />
+            )}
+            <span className={i <= active ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>{step}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-[var(--text-muted)] max-w-[260px]">
+        You can leave this page. Everything appears here automatically when it&apos;s done.
+      </p>
+    </div>
+  );
+}
+
 export default function LectureDetailPage({
   params,
 }: {
@@ -51,6 +116,20 @@ export default function LectureDetailPage({
   const [error, setError] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [retrying, setRetrying] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const router = useRouter();
+
+  const handleDelete = async () => {
+    if (!window.confirm('Delete this lecture and its notes, transcript and quiz? This cannot be undone.')) return;
+    setDeleting(true);
+    const res = await api.lectures.delete(id);
+    if (res.success) {
+      router.push('/lectures');
+    } else {
+      setDeleting(false);
+      setError(res.error || 'Could not delete the lecture.');
+    }
+  };
 
   const handleRetryProcessing = async () => {
     try {
@@ -225,7 +304,7 @@ export default function LectureDetailPage({
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
         <Spinner className="h-8 w-8 text-indigo-500" />
-        <p className="text-sm text-slate-400">Loading lecture study companion…</p>
+        <p className="text-sm text-[var(--text-secondary)]">Loading lecture study companion…</p>
       </div>
     );
   }
@@ -234,8 +313,8 @@ export default function LectureDetailPage({
     return (
       <div className="max-w-md mx-auto text-center py-20">
         <AlertCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-        <h2 className="text-xl font-bold text-white mb-2">Lecture Not Found</h2>
-        <p className="text-sm text-slate-400 mb-6">{error}</p>
+        <h2 className="text-xl font-bold text-[var(--text-primary)] mb-2">Lecture Not Found</h2>
+        <p className="text-sm text-[var(--text-secondary)] mb-6">{error}</p>
         <Link href="/lectures">
           <Button>Back to Lectures</Button>
         </Link>
@@ -260,12 +339,12 @@ export default function LectureDetailPage({
         <Link
           href="/lectures"
           id="lecture-detail-back"
-          className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+          className="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--color-surface)] transition-colors"
         >
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-bold text-white truncate">
+          <h1 className="text-xl font-bold text-[var(--text-primary)] truncate">
             {lecture?.title}
           </h1>
           <div className="flex items-center gap-3 mt-1">
@@ -279,25 +358,59 @@ export default function LectureDetailPage({
               }
               id="lecture-detail-status"
             >
-              {lecture?.status}
+              {lecture ? statusLabel[lecture.status] ?? lecture.status : ''}
             </Badge>
-            {lecture?.status === 'FAILED' && (
-              <Button
-                size="sm"
-                variant="outline"
-                loading={retrying}
-                onClick={handleRetryProcessing}
-                className="h-7 text-xs"
-              >
-                Retry Processing
-              </Button>
-            )}
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-[var(--text-muted)]">
               {lecture ? formatDuration(lecture.duration) : '--:--'}
             </span>
           </div>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          loading={deleting}
+          onClick={handleDelete}
+          icon={<Trash2 className="h-3.5 w-3.5" />}
+          id="lecture-delete-btn"
+          className="text-[var(--text-muted)] hover:text-red-400 shrink-0"
+          title="Delete this lecture"
+        >
+          <span className="hidden sm:inline">Delete</span>
+        </Button>
       </motion.div>
+
+      {/* Status banner: visible without scrolling on any screen size */}
+      {lecture?.status === 'PROCESSING' && (
+        <div className="mb-5 flex items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm">
+          <Spinner className="h-4 w-4 text-amber-400 shrink-0" />
+          <span className="text-[var(--text-primary)]">
+            Creating your transcript and notes. This page updates by itself, usually within 1–3 minutes.
+          </span>
+        </div>
+      )}
+      {lecture?.status === 'FAILED' && (() => {
+        const fe = friendlyError(lecture.error);
+        return (
+          <div role="alert" className="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center gap-3">
+              <AlertCircle className="h-4 w-4 text-red-400 shrink-0" />
+              <div className="flex-1 min-w-[200px]">
+                <p className="font-medium text-[var(--text-primary)]">{fe.title}</p>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">{fe.hint}</p>
+              </div>
+              <Button size="sm" loading={retrying} onClick={handleRetryProcessing}>
+                Retry
+              </Button>
+            </div>
+            {lecture.error && (
+              <details className="mt-2 text-xs text-[var(--text-muted)]">
+                <summary className="cursor-pointer select-none">Technical details</summary>
+                <p className="mt-1 break-words">{lecture.error}</p>
+              </details>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Split Layout */}
       <div className="flex flex-col lg:flex-row gap-6">
@@ -311,18 +424,20 @@ export default function LectureDetailPage({
           <VideoPlayer
             ref={playerRef}
             src={displayFileUrl}
-            type="video"
+            type={/\.(mp3|m4a|wav|ogg|flac|mpga)$/i.test(lecture?.fileUrl || '') ? 'audio' : 'video'}
             id="lecture-video-player"
             onTimeUpdate={setCurrentTime}
           />
 
           {/* Lecture description */}
-          <div className="mt-4 rounded-xl bg-white/5 border border-white/10 p-4">
-            <h3 className="text-sm font-medium text-white mb-2">About this lecture</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+          {lecture?.description && (
+          <div className="mt-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-color)] p-4">
+            <h3 className="text-sm font-medium text-[var(--text-primary)] mb-2">About this lecture</h3>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               {lecture?.description}
             </p>
           </div>
+          )}
         </motion.div>
 
         {/* Right: Tabbed Panel (40%) */}
@@ -341,14 +456,14 @@ export default function LectureDetailPage({
                 id={`lecture-tab-${tab.key}`}
                 onClick={() => setActiveTab(tab.key)}
                 className={cn(
-                  'flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-all relative cursor-pointer',
+                  'flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2.5 sm:py-3 text-sm font-medium transition-all relative cursor-pointer',
                   activeTab === tab.key
                     ? 'text-[var(--color-primary)] font-semibold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 )}
               >
                 <tab.icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{tab.label}</span>
+                <span className="text-xs sm:text-sm">{tab.label}</span>
                 {activeTab === tab.key && (
                   <motion.div
                     layoutId="active-tab-indicator"
@@ -371,19 +486,13 @@ export default function LectureDetailPage({
                   id="lecture-notes-panel"
                 />
               ) : lecture?.status === 'PROCESSING' ? (
-                <div className="flex flex-col items-center justify-center h-full p-6 text-center gap-3">
-                  <Sparkles className="h-8 w-8 text-indigo-400 animate-pulse" />
-                  <h4 className="text-sm font-medium text-white">Generating Notes</h4>
-                  <p className="text-xs text-slate-500 max-w-[250px]">
-                    We are converting the lecture audio into structured study notes. This will take a moment.
-                  </p>
-                </div>
+                <ProcessingState createdAt={lecture?.updatedAt} />
               ) : lecture?.status === 'FAILED' ? (
                 <div className="flex flex-col items-center justify-center h-full p-6 text-center gap-3">
                   <AlertCircle className="h-8 w-8 text-red-400" />
                   <h4 className="text-sm font-medium text-red-400">Processing Failed</h4>
-                  <p className="text-xs text-slate-400 max-w-[320px]">
-                    {lecture?.error || "We couldn't generate notes for this lecture. The transcription service might be down."}
+                  <p className="text-xs text-[var(--text-secondary)] max-w-[320px]">
+                    {friendlyError(lecture?.error).hint}
                   </p>
                   <Button
                     size="sm"
@@ -428,19 +537,13 @@ export default function LectureDetailPage({
                   id="lecture-transcript-panel"
                 />
               ) : lecture?.status === 'PROCESSING' ? (
-                <div className="flex flex-col items-center justify-center h-full p-6 text-center gap-3">
-                  <Spinner className="h-6 w-6 text-indigo-400" />
-                  <h4 className="text-sm font-medium text-white">Transcribing Audio</h4>
-                  <p className="text-xs text-slate-500 max-w-[250px]">
-                    Whisper is currently transcribing the lecture audio with exact timestamps.
-                  </p>
-                </div>
+                <ProcessingState createdAt={lecture?.updatedAt} />
               ) : lecture?.status === 'FAILED' ? (
                 <div className="flex flex-col items-center justify-center h-full p-6 text-center gap-3">
                   <AlertCircle className="h-8 w-8 text-red-400" />
                   <h4 className="text-sm font-medium text-red-400">Transcription Failed</h4>
-                  <p className="text-xs text-slate-400 max-w-[320px]">
-                    {lecture?.error || "We couldn't transcribe this lecture. The API connection might have failed."}
+                  <p className="text-xs text-[var(--text-secondary)] max-w-[320px]">
+                    {friendlyError(lecture?.error).hint}
                   </p>
                   <Button
                     size="sm"

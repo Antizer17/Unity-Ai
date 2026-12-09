@@ -6,226 +6,175 @@ import { Upload, FileAudio, FileVideo, X, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface UploadZoneProps {
-  onFileSelect: (file: File) => void;
-  accept?: string;
+  onFileSelect: (file: File | null) => void;
+  /** Real upload progress (0–100) while the form is submitting; undefined when idle. */
+  progress?: number;
+  disabled?: boolean;
   maxSize?: number; // in MB
   id?: string;
 }
 
-const ACCEPTED_TYPES = ['audio/mpeg', 'audio/wav', 'audio/webm', 'video/mp4', 'video/webm'];
+// Must match ALLOWED_MEDIA_EXTENSIONS in backend/app/config.py
+const ACCEPTED_EXTENSIONS = ['.mp3', '.m4a', '.wav', '.ogg', '.flac', '.webm', '.mp4', '.mov', '.mkv', '.mpeg', '.mpga'];
 
-export function UploadZone({
-  onFileSelect,
-  accept = '.mp3,.mp4,.wav,.webm',
-  maxSize = 500,
-  id = 'upload-zone',
-}: UploadZoneProps) {
+function extensionOf(name: string) {
+  const i = name.lastIndexOf('.');
+  return i >= 0 ? name.slice(i).toLowerCase() : '';
+}
+
+export function UploadZone({ onFileSelect, progress, disabled = false, maxSize = 500, id = 'upload-zone' }: UploadZoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const validateFile = useCallback(
-    (file: File): string | null => {
-      if (!ACCEPTED_TYPES.includes(file.type)) {
-        return 'Invalid file type. Please upload MP3, MP4, WAV, or WEBM files.';
-      }
-      if (file.size > maxSize * 1024 * 1024) {
-        return `File too large. Maximum size is ${maxSize}MB.`;
-      }
-      return null;
-    },
-    [maxSize]
-  );
-
   const handleFile = useCallback(
     (file: File) => {
-      const err = validateFile(file);
-      if (err) {
-        setError(err);
+      if (!ACCEPTED_EXTENSIONS.includes(extensionOf(file.name))) {
+        setError(`"${file.name}" isn't a supported audio or video file. Try MP3, M4A, WAV or MP4.`);
+        return;
+      }
+      if (file.size > maxSize * 1024 * 1024) {
+        setError(`That file is ${(file.size / 1024 / 1024).toFixed(0)} MB. The limit is ${maxSize} MB.`);
         return;
       }
       setError('');
       setSelectedFile(file);
-
-      // Simulate upload progress
-      setUploading(true);
-      setProgress(0);
-      let p = 0;
-      const interval = setInterval(() => {
-        p += Math.random() * 15 + 5;
-        if (p >= 100) {
-          p = 100;
-          clearInterval(interval);
-          setUploading(false);
-          onFileSelect(file);
-        }
-        setProgress(Math.min(p, 100));
-      }, 300);
+      onFileSelect(file);
     },
-    [validateFile, onFileSelect]
-  );
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setIsDragging(false);
-      const file = e.dataTransfer.files[0];
-      if (file) handleFile(file);
-    },
-    [handleFile]
-  );
-
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) handleFile(file);
-    },
-    [handleFile]
+    [maxSize, onFileSelect]
   );
 
   const clearFile = () => {
     setSelectedFile(null);
-    setProgress(0);
-    setUploading(false);
     setError('');
+    onFileSelect(null);
     if (inputRef.current) inputRef.current.value = '';
   };
 
-  const formatSize = (bytes: number) => {
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
+  const formatSize = (bytes: number) =>
+    bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+  const uploading = progress !== undefined;
+  const isVideo = selectedFile && ['.mp4', '.mov', '.mkv', '.webm', '.mpeg'].includes(extensionOf(selectedFile.name));
 
   return (
     <div id={id} className="w-full">
       {!selectedFile ? (
         <motion.div
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current?.click()}
           onDragOver={(e) => {
             e.preventDefault();
             setIsDragging(true);
           }}
           onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+          }}
           onClick={() => inputRef.current?.click()}
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
           className={cn(
-            'relative cursor-pointer rounded-2xl border-2 border-dashed p-12 text-center transition-all duration-300',
+            'relative cursor-pointer rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/50',
             isDragging
-              ? 'border-indigo-400 bg-indigo-500/10'
-              : 'border-white/20 bg-white/5 hover:border-indigo-500/50 hover:bg-white/10'
+              ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10'
+              : 'border-[var(--border-color)] bg-[var(--bg-secondary)] hover:border-[var(--color-primary)]/60'
           )}
         >
           <input
             ref={inputRef}
             id={`${id}-input`}
             type="file"
-            accept={accept}
-            onChange={handleChange}
+            accept={ACCEPTED_EXTENSIONS.join(',') + ',audio/*,video/*'}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleFile(file);
+            }}
             className="hidden"
           />
 
           <div className="flex flex-col items-center gap-4">
-            <div
-              className={cn(
-                'p-4 rounded-2xl transition-colors',
-                isDragging ? 'bg-indigo-500/20' : 'bg-white/5'
-              )}
-            >
-              <Upload
-                className={cn(
-                  'h-10 w-10 transition-colors',
-                  isDragging ? 'text-indigo-400' : 'text-slate-400'
-                )}
-              />
+            <div className={cn('p-4 rounded-2xl transition-colors', isDragging ? 'bg-[var(--color-primary)]/20' : 'bg-[var(--color-surface)]')}>
+              <Upload className={cn('h-10 w-10', isDragging ? 'text-[var(--color-primary)]' : 'text-[var(--text-muted)]')} />
             </div>
-
             <div>
-              <p className="text-base font-medium text-white">
-                {isDragging ? 'Drop your file here' : 'Drop your lecture here'}
+              <p className="text-base font-medium text-[var(--text-primary)]">
+                {isDragging ? 'Drop it here' : 'Drag your recording here'}
               </p>
-              <p className="text-sm text-slate-400 mt-1">
-                or click to browse files
+              <p className="text-sm text-[var(--text-secondary)] mt-1">
+                or <span className="text-[var(--color-primary)] font-medium underline underline-offset-2">browse your files</span>
               </p>
             </div>
-
-            <div className="flex items-center gap-4 text-xs text-slate-500">
+            <div className="flex flex-wrap justify-center items-center gap-4 text-xs text-[var(--text-muted)]">
               <span className="flex items-center gap-1">
-                <FileAudio className="h-3.5 w-3.5" /> MP3, WAV, WEBM
+                <FileAudio className="h-3.5 w-3.5" /> MP3, M4A, WAV, OGG
               </span>
               <span className="flex items-center gap-1">
-                <FileVideo className="h-3.5 w-3.5" /> MP4, WEBM
+                <FileVideo className="h-3.5 w-3.5" /> MP4, MOV, WEBM
               </span>
+              <span>· up to {maxSize} MB</span>
             </div>
-
-            <p className="text-xs text-slate-600">
-              Max file size: {maxSize}MB
-            </p>
           </div>
         </motion.div>
       ) : (
-        <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md p-6">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-indigo-500/10">
-                {selectedFile.type.startsWith('video')
-                  ? <FileVideo className="h-6 w-6 text-indigo-400" />
-                  : <FileAudio className="h-6 w-6 text-indigo-400" />
-                }
+        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="p-2 rounded-lg bg-[var(--color-primary)]/10 shrink-0">
+                {isVideo ? (
+                  <FileVideo className="h-6 w-6 text-[var(--color-primary)]" />
+                ) : (
+                  <FileAudio className="h-6 w-6 text-[var(--color-primary)]" />
+                )}
               </div>
-              <div>
-                <p className="text-sm font-medium text-white">{selectedFile.name}</p>
-                <p className="text-xs text-slate-400">{formatSize(selectedFile.size)}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[var(--text-primary)] truncate">{selectedFile.name}</p>
+                <p className="text-xs text-[var(--text-muted)]">{formatSize(selectedFile.size)}</p>
               </div>
             </div>
-            {!uploading && (
+            {!uploading && !disabled && (
               <button
+                type="button"
                 id={`${id}-clear`}
                 onClick={clearFile}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Remove file"
+                className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--color-surface)] transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
             )}
           </div>
 
-          {/* Progress bar */}
-          <div className="mt-4">
-            <div className="flex items-center justify-between text-xs mb-2">
-              <span className="text-slate-400">
-                {uploading ? 'Uploading…' : 'Upload complete'}
-              </span>
-              <span className="text-indigo-400">{Math.round(progress)}%</span>
+          {uploading ? (
+            <div className="mt-4">
+              <div className="flex items-center justify-between text-xs mb-2">
+                <span className="text-[var(--text-secondary)]">
+                  {progress! < 100 ? 'Uploading…' : 'Upload finished, starting processing…'}
+                </span>
+                <span className="text-[var(--color-primary)] font-medium">{progress}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-[var(--color-surface)] overflow-hidden">
+                <motion.div
+                  animate={{ width: `${progress}%` }}
+                  className="h-full rounded-full [background-image:var(--gradient-primary)]"
+                />
+              </div>
             </div>
-            <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${progress}%` }}
-                className={cn(
-                  'h-full rounded-full',
-                  progress < 100
-                    ? 'bg-gradient-to-r from-indigo-500 to-violet-500'
-                    : 'bg-gradient-to-r from-emerald-500 to-teal-500'
-                )}
-              />
-            </div>
-          </div>
-
-          {progress >= 100 && !uploading && (
+          ) : (
             <div className="flex items-center gap-2 mt-3 text-sm text-emerald-400">
               <CheckCircle className="h-4 w-4" />
-              File ready for processing
+              Ready to upload
             </div>
           )}
         </div>
       )}
 
-      {error && (
-        <p className="mt-3 text-sm text-red-400">{error}</p>
-      )}
+      {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
     </div>
   );
 }

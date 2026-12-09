@@ -147,7 +147,7 @@ export function ChatPanel({
                   )}
                 >
                   {msg.role === 'assistant' ? (
-                    <div className="prose prose-sm dark:prose-invert max-w-none">
+                    <div className="md">
                       <ReactMarkdown>{msg.content}</ReactMarkdown>
                     </div>
                   ) : (

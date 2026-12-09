@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, RefreshCw, ChevronRight } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
@@ -146,12 +147,8 @@ export function NotesPanel({
                     className="overflow-hidden"
                   >
                     <div className="px-4 pb-4 pl-10">
-                      <div className="prose prose-sm dark:prose-invert max-w-none">
-                        {section.content.split('\n').map((line, li) => (
-                          <p key={li} className="text-xs text-[var(--text-secondary)] leading-relaxed my-1">
-                            {line}
-                          </p>
-                        ))}
+                      <div className="md text-sm">
+                        <ReactMarkdown>{section.content}</ReactMarkdown>
                       </div>
                     </div>
                   </motion.div>

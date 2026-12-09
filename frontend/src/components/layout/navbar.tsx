@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Menu,
@@ -9,6 +10,7 @@ import {
   LayoutDashboard,
   BookOpen,
   Upload,
+  MessageSquareText,
 } from 'lucide-react';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -18,6 +20,7 @@ import { ThemeToggle } from './theme-toggle';
 export function Navbar({ isGuest = false }: { isGuest?: boolean }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const pathname = usePathname();
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -33,6 +36,7 @@ export function Navbar({ isGuest = false }: { isGuest?: boolean }) {
   const navLinks = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/lectures', label: 'My Lectures', icon: BookOpen },
+    { href: '/chat', label: 'Ask AI', icon: MessageSquareText },
   ];
 
   return (
@@ -59,7 +63,12 @@ export function Navbar({ isGuest = false }: { isGuest?: boolean }) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--color-surface)] transition-all"
+                  className={cn(
+                    'flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all',
+                    pathname === link.href || (link.href !== '/dashboard' && pathname.startsWith(link.href))
+                      ? 'text-[var(--text-primary)] bg-[var(--color-surface)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--color-surface)]'
+                  )}
                 >
                   <link.icon className="h-4 w-4 opacity-70" />
                   {link.label}
