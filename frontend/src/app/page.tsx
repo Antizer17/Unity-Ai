@@ -95,7 +95,7 @@ export default function LandingPage() {
             >
               <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4">
                 {/* High Contrast Deep Obsidian CTA Button */}
-                <Link href="/dashboard">
+                <Link href="/lectures/upload">
                   <button
                     id="landing-hero-cta"
                     className="h-14 px-9 text-base sm:text-lg font-bold rounded-2xl bg-slate-950 hover:bg-black text-white shadow-xl shadow-slate-950/20 border border-slate-800 transition-all hover:scale-[1.02] cursor-pointer inline-flex items-center justify-center gap-2.5 font-heading"
@@ -104,8 +104,9 @@ export default function LandingPage() {
                     <Upload className="h-5 w-5 text-[var(--color-primary)]" />
                   </button>
                 </Link>
-                <Link href="/dashboard">
-                  <button className="h-14 px-8 text-base sm:text-lg font-semibold rounded-2xl border-2 border-slate-300 bg-white hover:bg-slate-950 text-slate-800 hover:text-white hover:border-slate-950 shadow-sm transition-all inline-flex items-center justify-center gap-2 cursor-pointer font-heading">
+                {/* Opens a fully processed sample lecture so visitors see notes, chat and quiz immediately */}
+                <Link href="/lectures/lec-001">
+                  <button id="landing-hero-demo" className="h-14 px-8 text-base sm:text-lg font-semibold rounded-2xl border-2 border-slate-300 bg-white hover:bg-slate-950 text-slate-800 hover:text-white hover:border-slate-950 shadow-sm transition-all inline-flex items-center justify-center gap-2 cursor-pointer font-heading">
                     <Play className="h-4 w-4 text-[var(--hero-primary)]" />
                     <span>View Demo</span>
                   </button>
