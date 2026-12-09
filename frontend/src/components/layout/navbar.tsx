@@ -8,9 +8,7 @@ import {
   X,
   LayoutDashboard,
   BookOpen,
-  User,
-  Settings,
-  LogOut,
+  Upload,
 } from 'lucide-react';
 import { Avatar } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -98,23 +96,23 @@ export function Navbar({ isGuest = false }: { isGuest?: boolean }) {
                         <p className="text-xs text-[var(--text-muted)] truncate">{mockUser.email}</p>
                       </div>
                       <Link
-                        href="/profile"
+                        href="/lectures"
+                        onClick={() => setProfileOpen(false)}
                         className="flex items-center gap-2 px-4 py-2.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--color-surface)]"
                       >
-                        <User className="h-4 w-4" /> Profile
+                        <BookOpen className="h-4 w-4" /> My Lectures
                       </Link>
                       <Link
-                        href="/settings"
+                        href="/lectures/upload"
+                        onClick={() => setProfileOpen(false)}
                         className="flex items-center gap-2 px-4 py-2.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--color-surface)]"
                       >
-                        <Settings className="h-4 w-4" /> Settings
+                        <Upload className="h-4 w-4" /> Upload lecture
                       </Link>
                       <div className="h-px bg-[var(--border-color)] my-1" />
-                      <button
-                        className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-red-500 hover:bg-red-500/10"
-                      >
-                        <LogOut className="h-4 w-4" /> Logout
-                      </button>
+                      <p className="px-4 py-2.5 text-xs text-[var(--text-muted)] leading-relaxed">
+                        Demo account: no sign-in needed. Uploaded lectures are shared and temporary.
+                      </p>
                     </motion.div>
                   )}
                 </AnimatePresence>

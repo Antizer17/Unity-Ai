@@ -92,13 +92,6 @@ export function LoginForm() {
             />
             <span className="text-sm text-slate-400">Remember me</span>
           </label>
-          <Link
-            href="/forgot-password"
-            id="login-forgot-password"
-            className="text-sm text-indigo-400 hover:text-indigo-300 transition-colors"
-          >
-            Forgot password?
-          </Link>
         </div>
 
         <Button
