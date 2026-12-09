@@ -84,8 +84,8 @@ export default function UploadPage() {
         </Link>
         <h1 className="text-2xl font-bold text-[var(--text-primary)]">Add a lecture</h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
-          {LINK_UPLOADS_ENABLED ? 'Upload a recording or paste a link.' : 'Upload an audio or video recording.'} We&apos;ll
-          turn it into notes, a searchable transcript, a tutor and a quiz.
+          {LINK_UPLOADS_ENABLED ? 'Upload a recording or paste a link. ' : 'Upload an audio or video recording. '}
+          We&apos;ll turn it into notes, a searchable transcript, a tutor and a quiz.
         </p>
       </motion.div>
 
