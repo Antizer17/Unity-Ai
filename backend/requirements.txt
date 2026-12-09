@@ -3,7 +3,7 @@ uvicorn[standard]
 chromadb
 groq
 pydub
-pyaudioop
+audioop-lts; python_version >= "3.13"
 python-dotenv
 python-multipart
 yt-dlp
