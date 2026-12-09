@@ -1,11 +1,20 @@
+# Render Blueprint: backend as a Docker web service.
+# Free plan has no persistent disk, so uploaded lectures reset on redeploy;
+# uncomment the disk block on a paid plan to keep them.
 services:
   - type: web
-    name: unity-ai-backend
-    env: python
-    buildCommand: "cd backend && pip install -r requirements.txt"
-    startCommand: "cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    name: unityai-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
     envVars:
       - key: GROQ_API_KEY
         sync: false
-      - key: MONGO_URI
-        sync: false
+      - key: CORS_ORIGINS
+        value: "*"
+    # disk:
+    #   name: unityai-data
+    #   mountPath: /data
+    #   sizeGB: 1

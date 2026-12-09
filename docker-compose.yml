@@ -1,21 +1,25 @@
+# Run the whole app locally with one command:  docker compose up --build
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: unity-ai-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: unity_ai
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
     ports:
-      - "5432:5432"
+      - "8000:8000"
     volumes:
-      - unity_ai_postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d unity_ai"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - unityai_data:/data
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run build && npm start"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+    depends_on:
+      - backend
 
 volumes:
-  unity_ai_postgres_data:
+  unityai_data:
