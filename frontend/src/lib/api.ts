@@ -3,6 +3,7 @@ import type {
   Lecture,
   Transcript,
   Note,
+  Quiz,
   ChatSession,
   ChatMessage,
   ApiResponse,
@@ -190,6 +191,23 @@ export const notesApi = {
   },
 };
 
+// ─── Quiz API ─────────────────────────────────────────────────────────────────
+
+export const quizApi = {
+  /** Cached quiz for a lecture (404 → no quiz generated yet). */
+  async get(lectureId: string): Promise<ApiResponse<Quiz>> {
+    return apiFetch<Quiz>(`/lectures/${lectureId}/quiz`);
+  },
+
+  /** Generate a fresh quiz from the lecture's notes and transcript. */
+  async generate(lectureId: string, numQuestions = 5): Promise<ApiResponse<Quiz>> {
+    return apiFetch<Quiz>(`/lectures/${lectureId}/quiz`, {
+      method: 'POST',
+      body: JSON.stringify({ num_questions: numQuestions }),
+    });
+  },
+};
+
 // ─── Chat API ─────────────────────────────────────────────────────────────────
 
 export const chatApi = {
@@ -272,6 +290,7 @@ export const api = {
   lectures: lecturesApi,
   transcripts: transcriptsApi,
   notes: notesApi,
+  quiz: quizApi,
   chat: chatApi,
   /** Direct fetch (for future use) */
   fetch: apiFetch,

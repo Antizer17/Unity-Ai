@@ -20,18 +20,12 @@ Example:
 import sys
 import json
 import os
-from datetime import datetime
-from groq import Groq
 from dotenv import load_dotenv
 
-load_dotenv()
+from app.llm import call_groq_chat
+from app.storage import now_iso
 
-AVAILABLE_MODELS = [
-    os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
-    "qwen/qwen3.8-27b",
-    "openai/gpt-oss-20b",
-    "llama-3.3-70b-versatile",
-]
+load_dotenv()
 
 
 def decide_chunking_strategy(transcript: dict) -> dict:
@@ -72,7 +66,7 @@ def generate_notes_from_transcript(transcript: dict) -> dict:
             "lectureId": lecture_id,
             "content": "No transcription segments available to generate notes.",
             "sections": [],
-            "generatedAt": datetime.utcnow().isoformat() + "Z"
+            "generatedAt": now_iso()
         }
 
     api_key = os.getenv("GROQ_API_KEY")
@@ -96,7 +90,6 @@ def generate_notes_from_transcript(transcript: dict) -> dict:
 
 def _generate_notes_single_pass(lecture_id: str, segments: list, api_key: str) -> dict:
     """Single-pass notes generation for shorter transcripts (<3000 words)."""
-    client = Groq(api_key=api_key)
 
     # Determine the correct time field names
     start_field = "startTime" if segments and "startTime" in segments[0] else "start"
@@ -133,29 +126,14 @@ def _generate_notes_single_pass(lecture_id: str, segments: list, api_key: str) -
 
     user_prompt = f"Here is the lecture transcript:\n\n{segments_text}"
 
-    # Try available models in order of priority
-    response = None
-    for model in AVAILABLE_MODELS:
-        try:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt}
-                ],
-                response_format={"type": "json_object"},
-                temperature=0.2,
-            )
-            break
-        except Exception as e:
-            err_str = str(e).lower()
-            if "model_not_found" in err_str or "does not exist" in err_str or "404" in err_str:
-                print(f"[WARN] Model '{model}' unavailable for notes, trying next model...")
-                continue
-            raise e
-
-    if not response:
-        raise RuntimeError("No available models succeeded in generating notes.")
+    response = call_groq_chat(
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt}
+        ],
+        response_format={"type": "json_object"},
+        temperature=0.2,
+    )
 
     result_json = json.loads(response.choices[0].message.content)
     
@@ -195,7 +173,7 @@ def _generate_notes_single_pass(lecture_id: str, segments: list, api_key: str) -
         "lectureId": lecture_id,
         "content": summary_text,
         "sections": sections,
-        "generatedAt": datetime.utcnow().isoformat() + "Z"
+        "generatedAt": now_iso()
     }
 
 
@@ -229,7 +207,7 @@ def _generate_notes_two_pass(lecture_id: str, segments: list, api_key: str) -> d
         "lectureId": lecture_id,
         "content": first_notes.get("content", "Study notes generated from lecture."),
         "sections": all_sections,
-        "generatedAt": datetime.utcnow().isoformat() + "Z"
+        "generatedAt": now_iso()
     }
 
 
@@ -247,7 +225,7 @@ def generate_fallback_notes(transcript: dict) -> dict:
             "lectureId": lecture_id,
             "content": "No segments available.",
             "sections": [],
-            "generatedAt": datetime.utcnow().isoformat() + "Z"
+            "generatedAt": now_iso()
         }
 
     # Determine the correct time field names
@@ -282,7 +260,7 @@ def generate_fallback_notes(transcript: dict) -> dict:
         "lectureId": lecture_id,
         "content": f"Study notes for lecture {lecture_id} covering the key concepts discussed by the speaker.",
         "sections": sections,
-        "generatedAt": datetime.utcnow().isoformat() + "Z"
+        "generatedAt": now_iso()
     }
 
 

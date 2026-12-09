@@ -8,14 +8,9 @@ import os
 import json
 import chromadb
 from chromadb.utils import embedding_functions
-from groq import Groq
-from dotenv import load_dotenv
 
-load_dotenv()
-
-DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
-CHROMA_DIR = os.path.join(DATA_DIR, "chroma")
-os.makedirs(CHROMA_DIR, exist_ok=True)
+from app.config import CHROMA_DIR, GROQ_API_KEY, data_path
+from app.llm import call_groq_chat
 
 # Initialize ChromaDB Persistent Client
 chroma_client = chromadb.PersistentClient(path=CHROMA_DIR)
@@ -23,47 +18,32 @@ chroma_client = chromadb.PersistentClient(path=CHROMA_DIR)
 # Default embedding function (all-MiniLM-L6-v2)
 embedding_fn = embedding_functions.DefaultEmbeddingFunction()
 
-AVAILABLE_MODELS = [
-    os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
-    "qwen/qwen3.8-27b",
-    "openai/gpt-oss-20b",
-    "llama-3.3-70b-versatile",
-]
 
-def call_groq_chat(client: Groq, messages: list, temperature: float = 0.3, response_format: dict = None):
-    last_err = None
-    for model in AVAILABLE_MODELS:
-        try:
-            kwargs = {
-                "model": model,
-                "messages": messages,
-                "temperature": temperature,
-            }
-            if response_format:
-                kwargs["response_format"] = response_format
-            return client.chat.completions.create(**kwargs)
-        except Exception as e:
-            last_err = e
-            err_str = str(e).lower()
-            if "model_not_found" in err_str or "does not exist" in err_str or "404" in err_str:
-                print(f"[WARN] Model '{model}' not available on Groq, trying next fallback model...")
-                continue
-            raise e
-    raise last_err
+def _collection_name(lecture_id: str) -> str:
+    return f"collection_{lecture_id.replace('-', '_')}"
+
 
 def get_lecture_collection(lecture_id: str):
-    col_name = f"collection_{lecture_id.replace('-', '_')}"
     return chroma_client.get_or_create_collection(
-        name=col_name,
+        name=_collection_name(lecture_id),
         embedding_function=embedding_fn
     )
+
+
+def delete_lecture_index(lecture_id: str) -> None:
+    try:
+        chroma_client.delete_collection(_collection_name(lecture_id))
+    except Exception:
+        pass  # nothing indexed yet
+
 
 def index_lecture_transcript(lecture_id: str):
     """
     Parses transcript and notes, generates embeddings, and stores in ChromaDB.
+    Re-indexing replaces the old chunks, so regenerated notes don't leave stale entries.
     """
-    transcript_path = os.path.join(DATA_DIR, f"{lecture_id}_transcript.json")
-    notes_path = os.path.join(DATA_DIR, f"{lecture_id}_notes.json")
+    transcript_path = data_path(lecture_id, "transcript")
+    notes_path = data_path(lecture_id, "notes")
     
     documents = []
     metadatas = []
@@ -144,6 +124,7 @@ def index_lecture_transcript(lecture_id: str):
 
     if documents:
         try:
+            delete_lecture_index(lecture_id)
             collection = get_lecture_collection(lecture_id)
             collection.upsert(
                 documents=documents,
@@ -200,14 +181,11 @@ def query_ai_tutor(lecture_id: str, student_query: str) -> dict:
                 "formatted": formatted_time
             })
             
-        api_key = os.getenv("GROQ_API_KEY")
-        if not api_key:
+        if not GROQ_API_KEY:
             return {
                 "answer": "I'm unable to process your question right now because the AI service is not configured.",
                 "timestamps": matched_timestamps
             }
-
-        client = Groq(api_key=api_key)
 
         system_prompt = (
             "You are an expert AI Lecture Tutor for the Unity-AI platform. Answer the student's "
@@ -221,7 +199,6 @@ def query_ai_tutor(lecture_id: str, student_query: str) -> dict:
         user_prompt = f"Lecture Content:\n{context_text}\n\nStudent Question: {student_query}"
 
         response = call_groq_chat(
-            client=client,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
@@ -246,16 +223,13 @@ def query_general_tutor(student_query: str) -> dict:
     General-purpose AI tutor for guest chat mode (no specific lecture context).
     Uses Groq LLM to answer general study questions.
     """
-    api_key = os.getenv("GROQ_API_KEY")
-    if not api_key:
+    if not GROQ_API_KEY:
         return {
             "answer": "I'm unable to process your question right now because the AI service is not configured.",
             "timestamps": []
         }
 
     try:
-        client = Groq(api_key=api_key)
-
         system_prompt = (
             "You are Unity-AI, a friendly and expert academic tutor. Help students with their "
             "study questions across all subjects. Be concise, use Markdown formatting, and "
@@ -264,7 +238,6 @@ def query_general_tutor(student_query: str) -> dict:
         )
 
         response = call_groq_chat(
-            client=client,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": student_query}

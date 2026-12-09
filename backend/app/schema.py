@@ -7,7 +7,29 @@ our existing JSON field naming conventions.
 """
 
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Literal, Optional
+
+
+# ==========================================
+# 0. LECTURE SCHEMA
+# ==========================================
+
+LectureStatus = Literal["PROCESSING", "READY", "FAILED"]
+
+
+class Lecture(BaseModel):
+    """A lecture record as stored in lectures.json and returned by the API."""
+    id: str = Field(..., description="Lecture id, e.g. 'lec-1734000000'")
+    title: str
+    description: str = ""
+    fileUrl: str = Field(..., description="Backend-relative media path (/media/...) or an external URL")
+    thumbnailUrl: Optional[str] = None
+    duration: float = Field(0.0, description="Length in seconds, filled in after transcription")
+    status: LectureStatus = "PROCESSING"
+    userId: str = "user-001"
+    createdAt: str
+    updatedAt: str
+    error: Optional[str] = None
 
 
 # ==========================================
@@ -68,7 +90,7 @@ class StructuredNotes(BaseModel):
 class ChatRequest(BaseModel):
     """Request body for the AI tutor chat endpoint."""
     lecture_id: str = Field(..., description="The lecture to query against")
-    question: str = Field(..., description="The student's question")
+    question: str = Field(..., min_length=1, max_length=2000, description="The student's question")
 
 
 class TimestampReference(BaseModel):
@@ -82,3 +104,28 @@ class ChatResponse(BaseModel):
     """Response body from the AI tutor chat endpoint."""
     answer: str = Field(..., description="The AI-generated answer")
     timestamps: List[TimestampReference] = Field(default_factory=list, description="Relevant timestamps from the lecture")
+
+
+# ==========================================
+# 4. QUIZ SCHEMAS
+# ==========================================
+
+class QuizQuestion(BaseModel):
+    """One multiple-choice question generated from a lecture."""
+    id: str
+    question: str = Field(..., min_length=1)
+    options: List[str] = Field(..., description="Exactly four answer options")
+    answerIndex: int = Field(..., description="Index of the correct option in `options`")
+    explanation: str = ""
+    timestamp: Optional[float] = Field(None, description="Second in the lecture where the answer is explained")
+
+
+class Quiz(BaseModel):
+    """A generated quiz for a lecture (cached as {lecture_id}_quiz.json)."""
+    lectureId: str
+    questions: List[QuizQuestion]
+    generatedAt: str
+
+
+class QuizRequest(BaseModel):
+    num_questions: int = Field(5, ge=1, le=15)

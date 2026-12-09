@@ -97,3 +97,18 @@ export interface PaginatedResponse<T> extends ApiResponse<T[]> {
   page: number;
   pageSize: number;
 }
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  answerIndex: number;
+  explanation: string;
+  timestamp?: number | null; // seconds into the lecture where the answer is explained
+}
+
+export interface Quiz {
+  lectureId: string;
+  questions: QuizQuestion[];
+  generatedAt: string;
+}

@@ -100,10 +100,13 @@ def _transcribe_chunked(client, audio_path, lecture_id):
 
     all_segments = []
     segment_global_counter = 0
-    cumulative_time_offset = 0.0
     detected_language = "en"
 
+    failed_chunks = 0
     for idx, chunk in enumerate(chunks):
+        # Advance by the chunk's real length (not Whisper's reported duration), so a
+        # failed chunk doesn't shift every later timestamp backwards.
+        chunk_offset = idx * chunk_length_ms / 1000.0
         # Export chunk to MP3 in memory buffer (lightweight headers)
         buffer = io.BytesIO()
         chunk.export(buffer, format="mp3")
@@ -118,7 +121,6 @@ def _transcribe_chunked(client, audio_path, lecture_id):
                 response_format="verbose_json",
             )
 
-            chunk_duration = getattr(response, "duration", 0.0)
             detected_language = getattr(response, "language", "en")
             raw_segments = getattr(response, "segments", [])
 
@@ -129,19 +131,21 @@ def _transcribe_chunked(client, audio_path, lecture_id):
 
                 all_segments.append({
                     "id": f"seg-{segment_global_counter}",
-                    "startTime": cumulative_time_offset + local_start,
-                    "endTime": cumulative_time_offset + local_end,
+                    "startTime": chunk_offset + local_start,
+                    "endTime": chunk_offset + local_end,
                     "text": local_text.strip(),
                 })
                 segment_global_counter += 1
 
-            cumulative_time_offset += chunk_duration
-
         except Exception as e:
+            failed_chunks += 1
             print(f"  [ERROR] Error processing chunk {idx + 1}: {e}")
             continue
 
-    total_duration = cumulative_time_offset
+    if failed_chunks == len(chunks):
+        raise RuntimeError("Transcription failed for every audio chunk. Check the GROQ_API_KEY and try again.")
+
+    total_duration = len(audio) / 1000.0
     full_text = " ".join([s["text"] for s in all_segments])
 
     return {

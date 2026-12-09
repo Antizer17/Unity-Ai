@@ -10,12 +10,14 @@ import {
   FileText,
   AlertCircle,
   Clock,
-  Sparkles
+  Sparkles,
+  ListChecks
 } from 'lucide-react';
 import { VideoPlayer, type VideoPlayerHandle } from '@/components/lecture/video-player';
 import { NotesPanel } from '@/components/lecture/notes-panel';
 import { ChatPanel } from '@/components/lecture/chat-panel';
 import { TranscriptPanel } from '@/components/lecture/transcript-panel';
+import { QuizPanel } from '@/components/lecture/quiz-panel';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
@@ -23,11 +25,12 @@ import { cn, formatDuration } from '@/lib/utils';
 import { api, getBackendBaseUrl } from '@/lib/api';
 import type { Lecture, Transcript, Note, ChatMessage } from '@/types';
 
-type TabKey = 'notes' | 'chat' | 'transcript';
+type TabKey = 'notes' | 'chat' | 'quiz' | 'transcript';
 
 const tabs: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: 'notes', label: 'Notes', icon: BookOpenText },
   { key: 'chat', label: 'Chat', icon: MessageSquareText },
+  { key: 'quiz', label: 'Quiz', icon: ListChecks },
   { key: 'transcript', label: 'Transcript', icon: FileText },
 ];
 
@@ -407,6 +410,15 @@ export default function LectureDetailPage({
               />
             )}
             
+            {activeTab === 'quiz' && (
+              <QuizPanel
+                lectureId={id}
+                ready={isReady}
+                onTimestampClick={handleTimestampClick}
+                id="lecture-quiz-panel"
+              />
+            )}
+
             {activeTab === 'transcript' && (
               transcript ? (
                 <TranscriptPanel
