@@ -7,7 +7,9 @@ Upload a lecture recording (or paste a YouTube link). UnityAI gives you:
 - 💬 **An AI tutor** that answers questions using only the lecture and cites timestamps you can click.
 - ✅ **Auto-generated quizzes.** Get one wrong and a "Rewatch" button takes you to the explanation.
 
-> **Live demo:** _add your deployed URL here_
+> **Live demo:** https://unity-ai-alpha.vercel.app · **API docs:** https://unityai-backend.onrender.com/docs
+>
+> _The free backend sleeps when idle, so the first request can take ~50 s to wake it up._
 
 ---
 
